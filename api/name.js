@@ -34,6 +34,11 @@ async function readBody(req) {
   }
 }
 
+function firstHeader(value) {
+  if (!value) return '';
+  return (Array.isArray(value) ? value[0] : String(value)).trim();
+}
+
 function json(res, status, payload) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -119,12 +124,22 @@ export default async function handler(req, res) {
   const requirement = String(body.requirement ?? '').trim();
   const { modelKey, config } = getModelConfig(body.model);
 
+  // 允许前端用自己的 Key 覆盖服务端 Key（课堂演示 / 临时换额度用）
+  // 只替换密钥，baseURL 仍取自白名单配置，不会变成任意地址代理
+  const userKey = firstHeader(req.headers['x-api-key']) || String(body.apiKey ?? '').trim();
+  if (userKey) config.apiKey = userKey;
+
+  const sb = {
+    url: firstHeader(req.headers['x-sb-url']) || '',
+    key: firstHeader(req.headers['x-sb-key']) || '',
+  };
+
   if (!requirement) {
     return json(res, 400, { error: '请先填写起名需求，例如：男孩、国风、简约' });
   }
   if (!config.apiKey) {
     return json(res, 400, {
-      error: `模型「${modelKey}」还没有配置密钥，请在 .env / Vercel 环境变量里补上对应 API Key`,
+      error: `模型「${modelKey}」还没有配置密钥，请在页面右上角「用自己的 Key」里填入，或写进 .env / Vercel 环境变量`,
       modelKey,
     });
   }
@@ -155,7 +170,7 @@ export default async function handler(req, res) {
     if (!fullText.trim()) throw new Error('模型没有返回内容，请检查模型名是否正确');
 
     // 落库：需求 + 方案 + 模型
-    const saved = await saveHistory({ requirement, result: fullText, modelName: modelKey });
+    const saved = await saveHistory({ requirement, result: fullText, modelName: modelKey, sb });
 
     send({
       type: 'done',
