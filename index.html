@@ -217,7 +217,7 @@ async function loadModels() {
     (data.models || []).forEach((m) => {
       const opt = document.createElement('option');
       opt.value = m.key;
-      opt.textContent = m.ready ? m.label : `${m.label}（未配置密钥）`;
+      opt.textContent = m.ready ? m.label : `${m.label}（需填 Key）`;
       if (m.key === data.defaultModel) opt.selected = true;
       select.appendChild(opt);
     });
