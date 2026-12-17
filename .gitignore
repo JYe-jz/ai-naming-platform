@@ -8,3 +8,6 @@ node_modules/
 
 # 本地临时目录
 .tmp-tool-results/
+
+# 本地凭据备忘，禁止提交
+凭据备忘.txt
